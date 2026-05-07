@@ -1,0 +1,49 @@
+name: Build EXE / App
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+    - name: リポジトリを取得
+      uses: actions/checkout@v4
+
+    - name: Python 3.11 をセットアップ
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Pythonライブラリをインストール
+      run: |
+        pip install --upgrade pip
+        pip install openpyxl pyinstaller
+
+    - name: EXEをビルド
+      run: |
+        $spec = @"
+        # -*- mode: python -*-
+        a = Analysis(
+            ['p8_photo_replacer.py'],
+            binaries=[],
+            datas=[],
+            hiddenimports=[],
+        )
+        pyz = PYZ(a.pure)
+        exe = EXE(pyz, a.scripts, a.binaries, a.datas,
+                  name='P8写真差し替えツール',
+                  console=False, onefile=True)
+        "@
+        $spec | Out-File -FilePath build.spec -Encoding utf8
+        pyinstaller build.spec
+
+    - name: ビルド成果物をアップロード
+      uses: actions/upload-artifact@v4
+      with:
+        name: P8写真差し替えツール-Windows
+        path: dist/P8写真差し替えツール.exe
+        retention-days: 30
